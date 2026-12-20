@@ -52,4 +52,17 @@ void ChangeParamCommand::undo(State& state) noexcept {
     value = before_;
 }
 
+std::unique_ptr<Command> makeCommand(const Action& action) {
+    return std::visit([](const auto& data) -> std::unique_ptr<Command> {
+        using Type = std::decay_t<decltype(data)>;
+        if constexpr (std::same_as<Type, Move>) {
+            return makeCommand<MoveCommand>(data);
+        } else if constexpr (std::same_as<Type, Attack>) {
+            return makeCommand<AttackCommand>(data);
+        } else {
+            return makeCommand<ChangeParamCommand>(data);
+        }
+    }, action);
+}
+
 } // namespace course
