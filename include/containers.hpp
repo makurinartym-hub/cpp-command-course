@@ -111,4 +111,43 @@ private:
     Node* head_ = nullptr;
 };
 
+template<class K>
+concept HashKey = SimpleValue<K> && std::equality_comparable<K> && requires(K key) {
+    { std::hash<K>{}(key) } -> std::convertible_to<std::size_t>;
+};
+
+template<HashKey K, SimpleValue V>
+class HashMap {
+    struct Entry {
+        K key;
+        V value;
+    };
+
+public:
+    bool insert(K key, V value) {
+        if (find(key)) {
+            return false;
+        }
+        buckets_[bucket(key)].pushFront(arena_, Entry{key, value});
+        return true;
+    }
+
+    const V* find(K key) const {
+        auto* entry = buckets_[bucket(key)].find(
+            [key](const Entry& item) { return item.key == key; });
+        if (entry) {
+            return &entry->value;
+        }
+        return nullptr;
+    }
+
+private:
+    std::size_t bucket(K key) const {
+        return std::hash<K>{}(key) % buckets_.size();
+    }
+
+    Arena arena_;
+    std::array<List<Entry>, 8> buckets_;
+};
+
 } // namespace course
