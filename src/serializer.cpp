@@ -110,4 +110,49 @@ Action readBody(std::span<const Byte> body) {
 
 } // namespace
 
+class Serializer::Impl {
+public:
+    Impl() {
+        sizes.insert(Kind::move, 9);
+        sizes.insert(Kind::attack, 5);
+        sizes.insert(Kind::change, 6);
+    }
+
+    HashMap<Byte, std::size_t> sizes;
+};
+
+Serializer::Serializer() : impl_(new Impl) {}
+Serializer::~Serializer() = default;
+
+std::expected<void, std::string_view> Serializer::save(
+    const std::filesystem::path& path, const Action& action) const {
+    if (!valid(action)) {
+        return std::unexpected("Invalid command parameters");
+    }
+
+    Arena arena;
+    Bytes body(arena);
+    writeBody(body, action);
+
+    Bytes header(arena);
+    writeU32(header, magic);
+    header.pushBack(version);
+    writeU32(header, static_cast<std::uint32_t>(body.size()));
+    writeU32(header, crc32({body.data(), body.size()}));
+
+    std::ofstream file(path, std::ios::binary);
+    if (!file) {
+        return std::unexpected("Cannot open file for writing");
+    }
+    file.write(reinterpret_cast<const char*>(header.data()),
+               static_cast<std::streamsize>(header.size()));
+    file.write(reinterpret_cast<const char*>(body.data()),
+               static_cast<std::streamsize>(body.size()));
+    file.close();
+    if (!file) {
+        return std::unexpected("Could not write command file");
+    }
+    return {};
+}
+
 } // namespace course
