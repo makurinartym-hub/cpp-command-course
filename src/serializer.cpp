@@ -79,5 +79,35 @@ consteval bool headerExample() {
 static_assert(headerExample());
 static_assert(crc32(std::array<Byte, 9>{'1','2','3','4','5','6','7','8','9'}) == 0xCBF43926u);
 
+void writeBody(Bytes& bytes, const Action& action) {
+    std::visit([&bytes](const auto& data) {
+        using Type = std::decay_t<decltype(data)>;
+        if constexpr (std::same_as<Type, Move>) {
+            bytes.pushBack(Kind::move);
+            writeU32(bytes, std::bit_cast<std::uint32_t>(data.x));
+            writeU32(bytes, std::bit_cast<std::uint32_t>(data.y));
+        } else if constexpr (std::same_as<Type, Attack>) {
+            bytes.pushBack(Kind::attack);
+            writeU32(bytes, std::bit_cast<std::uint32_t>(data.damage));
+        } else {
+            bytes.pushBack(Kind::change);
+            bytes.pushBack(static_cast<Byte>(data.parameter));
+            writeU32(bytes, std::bit_cast<std::uint32_t>(data.value));
+        }
+    }, action);
+}
+
+Action readBody(std::span<const Byte> body) {
+    auto readInt = [body](std::size_t offset) {
+        return std::bit_cast<std::int32_t>(readU32(body, offset));
+    };
+    switch (body[0]) {
+        case Kind::move: return Move{readInt(1), readInt(5)};
+        case Kind::attack: return Attack{readInt(1)};
+        default: return ChangeParam{static_cast<Parameter>(body[1]), readInt(2)};
+    }
+}
+
 } // namespace
+
 } // namespace course
