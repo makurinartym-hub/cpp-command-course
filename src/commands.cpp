@@ -31,4 +31,14 @@ void MoveCommand::undo(State& state) noexcept {
     state.y = before_.y;
 }
 
+void AttackCommand::execute(State& state) noexcept {
+    before_ = state.targetHealth;
+    state.targetHealth = static_cast<std::int32_t>(std::clamp<std::int64_t>(
+        static_cast<std::int64_t>(state.targetHealth) - attack_.damage, 0, 100));
+}
+
+void AttackCommand::undo(State& state) noexcept {
+    state.targetHealth = before_;
+}
+
 } // namespace course
