@@ -1,5 +1,6 @@
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-#include <doctest/doctest.h>
+#define CATCH_CONFIG_MAIN
+#define CATCH_CONFIG_NO_POSIX_SIGNALS
+#include <catch2/catch.hpp>
 
 #include "containers.hpp"
 #include "serializer.hpp"
@@ -120,42 +121,42 @@ TEST_CASE("loading rejects invalid files and invalid values") {
     TestFile file;
     Serializer serializer;
 
-    SUBCASE("wrong magic") {
+    SECTION("wrong magic") {
         REQUIRE(serializer.save(file.path, Attack{30}).has_value());
         replaceByte(file.path, 0, 'X');
         const auto result = serializer.load(file.path);
         REQUIRE_FALSE(result.has_value());
         CHECK(result.error() == "Invalid command header");
     }
-    SUBCASE("unsupported version") {
+    SECTION("unsupported version") {
         REQUIRE(serializer.save(file.path, Attack{30}).has_value());
         replaceByte(file.path, 4, 2);
         const auto result = serializer.load(file.path);
         REQUIRE_FALSE(result.has_value());
         CHECK(result.error() == "Invalid command header");
     }
-    SUBCASE("bad CRC") {
+    SECTION("bad CRC") {
         REQUIRE(serializer.save(file.path, Attack{30}).has_value());
         replaceByte(file.path, 14, 31);
         const auto result = serializer.load(file.path);
         REQUIRE_FALSE(result.has_value());
         CHECK(result.error() == "CRC32 mismatch");
     }
-    SUBCASE("truncated file") {
+    SECTION("truncated file") {
         REQUIRE(serializer.save(file.path, Attack{30}).has_value());
         std::filesystem::resize_file(file.path, 14);
         const auto result = serializer.load(file.path);
         REQUIRE_FALSE(result.has_value());
         CHECK(result.error() == "Incorrect file size");
     }
-    SUBCASE("trailing byte") {
+    SECTION("trailing byte") {
         REQUIRE(serializer.save(file.path, Attack{30}).has_value());
         std::ofstream(file.path, std::ios::binary | std::ios::app).put('x');
         const auto result = serializer.load(file.path);
         REQUIRE_FALSE(result.has_value());
         CHECK(result.error() == "Incorrect file size");
     }
-    SUBCASE("invalid value on save") {
+    SECTION("invalid value on save") {
         CHECK_FALSE(serializer.save(file.path, Attack{-1}).has_value());
     }
 }
