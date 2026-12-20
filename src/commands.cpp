@@ -96,4 +96,14 @@ bool History::undo() {
     return true;
 }
 
+bool History::redo() {
+    std::lock_guard lock(mutex_);
+    if (applied_ == commands_.size()) {
+        return false;
+    }
+    commands_[applied_]->execute(state_);
+    ++applied_;
+    return true;
+}
+
 } // namespace course
