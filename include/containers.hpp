@@ -80,4 +80,35 @@ private:
     std::size_t capacity_ = 0;
 };
 
+template<SimpleValue T>
+class List {
+    struct Node {
+        T value;
+        Node* next;
+    };
+
+public:
+    List() = default;
+    List(const List&) = delete;
+    List& operator=(const List&) = delete;
+
+    void pushFront(Arena& arena, T value) {
+        std::pmr::polymorphic_allocator<Node> allocator(&arena);
+        head_ = std::construct_at(allocator.allocate(1), Node{value, head_});
+    }
+
+    template<std::predicate<const T&> Predicate>
+    const T* find(Predicate matches) const {
+        for (const auto* node = head_; node; node = node->next) {
+            if (matches(node->value)) {
+                return &node->value;
+            }
+        }
+        return nullptr;
+    }
+
+private:
+    Node* head_ = nullptr;
+};
+
 } // namespace course
