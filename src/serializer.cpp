@@ -1,0 +1,83 @@
+#include "serializer.hpp"
+#include "containers.hpp"
+
+#include <array>
+#include <bit>
+#include <fstream>
+#include <span>
+#include <type_traits>
+
+namespace course {
+namespace {
+
+using Byte = std::uint8_t;
+using Bytes = Vector<Byte>;
+
+constexpr std::size_t headerSize = 13;
+constexpr std::size_t maxBodySize = 9;
+constexpr std::uint32_t magic = 0x38444D43; // CMD8 in little-endian order
+constexpr Byte version = 1;
+
+enum Kind : Byte { move = 1, attack = 2, change = 3 };
+
+struct Header {
+    std::uint32_t size;
+    std::uint32_t checksum;
+};
+
+constexpr std::uint32_t readU32(std::span<const Byte> bytes, std::size_t offset) {
+    std::uint32_t result = 0;
+    for (unsigned i = 0; i < 4; ++i) {
+        result |= static_cast<std::uint32_t>(bytes[offset + i]) << (i * 8);
+    }
+    return result;
+}
+
+void writeU32(Bytes& bytes, std::uint32_t value) {
+    for (unsigned i = 0; i < 4; ++i) {
+        bytes.pushBack(static_cast<Byte>(value >> (i * 8)));
+    }
+}
+
+constexpr std::optional<Header> parseHeader(std::span<const Byte> bytes) {
+    if (bytes.size() < headerSize || readU32(bytes, 0) != magic || bytes[4] != version) {
+        return std::nullopt;
+    }
+    return Header{readU32(bytes, 5), readU32(bytes, 9)};
+}
+
+constexpr std::uint32_t crc32(std::span<const Byte> bytes) {
+    std::uint32_t crc = 0xFFFFFFFFu;
+    for (Byte byte : bytes) {
+        crc ^= byte;
+        for (int bit = 0; bit < 8; ++bit) {
+            if (crc & 1u) {
+                crc = (crc >> 1) ^ 0xEDB88320u;
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    return ~crc;
+}
+
+consteval bool headerExample() {
+    std::array<Byte, headerSize> bytes{'C', 'M', 'D', '8', 1, 5};
+    auto header = parseHeader(bytes);
+    if (!header || header->size != 5) {
+        return false;
+    }
+    bytes[4] = 2;
+    if (parseHeader(bytes)) {
+        return false;
+    }
+    bytes[4] = 1;
+    bytes[0] = 'X';
+    return !parseHeader(bytes);
+}
+
+static_assert(headerExample());
+static_assert(crc32(std::array<Byte, 9>{'1','2','3','4','5','6','7','8','9'}) == 0xCBF43926u);
+
+} // namespace
+} // namespace course
