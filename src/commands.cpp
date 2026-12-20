@@ -65,4 +65,25 @@ std::unique_ptr<Command> makeCommand(const Action& action) {
     }, action);
 }
 
+bool History::execute(std::unique_ptr<Command> command) {
+    if (!command || !valid(command->action())) {
+        return false;
+    }
+
+    std::lock_guard lock(mutex_);
+    commands_.push_back(std::move(command));
+    commands_.back()->execute(state_);
+
+    // New input replaces the part of history that could have been redone.
+    auto firstUndone = commands_.begin() + static_cast<std::ptrdiff_t>(applied_);
+    commands_.erase(firstUndone, std::prev(commands_.end()));
+    ++applied_;
+
+    if (commands_.size() > limit_) {
+        commands_.pop_front();
+        --applied_;
+    }
+    return true;
+}
+
 } // namespace course
