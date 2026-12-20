@@ -20,4 +20,15 @@ bool valid(const Action& action) noexcept {
     }, action);
 }
 
+void MoveCommand::execute(State& state) noexcept {
+    before_ = {state.x, state.y};
+    state.x = move_.x;
+    state.y = move_.y;
+}
+
+void MoveCommand::undo(State& state) noexcept {
+    state.x = before_.x;
+    state.y = before_.y;
+}
+
 } // namespace course
