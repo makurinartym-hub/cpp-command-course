@@ -28,6 +28,15 @@ if(ENABLE_SANITIZERS)
     endif()
 endif()
 
+option(ENABLE_COVERAGE "Collect GCC gcov coverage" OFF)
+if(ENABLE_COVERAGE)
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        message(FATAL_ERROR "ENABLE_COVERAGE requires GCC")
+    endif()
+    add_compile_options(--coverage -O0 -g)
+    add_link_options(--coverage)
+endif()
+
 find_package(Threads REQUIRED)
 
 add_library(command_core STATIC src/commands.cpp src/serializer.cpp)
