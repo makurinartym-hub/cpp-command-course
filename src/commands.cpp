@@ -41,4 +41,15 @@ void AttackCommand::undo(State& state) noexcept {
     state.targetHealth = before_;
 }
 
+void ChangeParamCommand::execute(State& state) noexcept {
+    auto& value = change_.parameter == Parameter::health ? state.health : state.power;
+    before_ = value;
+    value = change_.value;
+}
+
+void ChangeParamCommand::undo(State& state) noexcept {
+    auto& value = change_.parameter == Parameter::health ? state.health : state.power;
+    value = before_;
+}
+
 } // namespace course
