@@ -106,4 +106,17 @@ bool History::redo() {
     return true;
 }
 
+State History::snapshot() const {
+    std::lock_guard lock(mutex_);
+    return state_;
+}
+
+std::optional<Action> History::lastAction() const {
+    std::lock_guard lock(mutex_);
+    if (applied_ == 0) {
+        return std::nullopt;
+    }
+    return commands_[applied_ - 1]->action();
+}
+
 } // namespace course
