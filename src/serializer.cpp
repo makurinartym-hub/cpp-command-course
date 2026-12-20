@@ -155,4 +155,39 @@ std::expected<void, std::string_view> Serializer::save(
     return {};
 }
 
+std::expected<Action, std::string_view> Serializer::load(
+    const std::filesystem::path& path) const {
+    std::ifstream file(path, std::ios::binary);
+    if (!file) {
+        return std::unexpected("Cannot open command file");
+    }
+
+    std::array<Byte, headerSize> headerBytes{};
+    file.read(reinterpret_cast<char*>(headerBytes.data()), headerBytes.size());
+    auto header = parseHeader(headerBytes);
+    if (!file || !header || header->size == 0 || header->size > maxBodySize) {
+        return std::unexpected("Invalid command header");
+    }
+
+    std::array<Byte, maxBodySize> bodyBytes{};
+    file.read(reinterpret_cast<char*>(bodyBytes.data()), header->size);
+    if (!file || file.peek() != std::char_traits<char>::eof() || file.bad()) {
+        return std::unexpected("Incorrect file size");
+    }
+    const std::span<const Byte> body(bodyBytes.data(), header->size);
+    if (crc32(body) != header->checksum) {
+        return std::unexpected("CRC32 mismatch");
+    }
+
+    const auto* size = impl_->sizes.find(body[0]);
+    if (!size || *size != body.size()) {
+        return std::unexpected("Unknown command type or incorrect body size");
+    }
+    auto action = readBody(body);
+    if (!valid(action)) {
+        return std::unexpected("Invalid command parameters");
+    }
+    return action;
+}
+
 } // namespace course
