@@ -39,5 +39,5 @@ python3 scripts/benchmark.py build/release/command_demo
 ## Статический анализ и CI
 
 Build and test содержит матрицу Ubuntu и Windows, задание clang-tidy
-и задание покрытия. Package release упаковывает релиз по тегу.
+и задание покрытия. Локальный clang-tidy 18 с заголовками libc++ 18 прошёл на трёх производственных .cpp. Package release упаковывает релиз по тегу.
 Результаты удалённых запусков появятся после публикации репозитория.
