@@ -39,7 +39,7 @@ cmake --build --preset debug --parallel
 ctest --preset debug
 ```
 
-Conan загружает doctest. Для AddressSanitizer и UndefinedBehaviorSanitizer
+Conan загружает Catch2 2.13.10. Для AddressSanitizer и UndefinedBehaviorSanitizer
 на Linux с GCC выполни те же три команды CMake и CTest с пресетом `sanitizers`.
 Он использует уже скачанную отладочную зависимость.
 
@@ -52,7 +52,7 @@ Conan загружает doctest. Для AddressSanitizer и UndefinedBehaviorSa
 | `include/containers.hpp` | Arena, учебные Vector, List и HashMap |
 | `include/resources.hpp` | Учебные Unique и Shared |
 | `src/main.cpp` | Сценарий для защиты и режим replay |
-| `tests/tests.cpp` | Тесты doctest |
+| `tests/tests.cpp` | Тесты Catch2 |
 | `docs/USER_GUIDE.md` | Руководство пользователя |
 | `docs/DEFENSE.md` | План показа и вопросы к защите |
 
@@ -77,3 +77,28 @@ Workflow `build.yml` запускается при push и pull request. Workflo
 сохраняет ZIP-пакеты Linux и Windows в артефактах запуска Actions.
 
 Лицензия MIT.
+
+## Покрытие и статический анализ
+
+После установки зависимости Conan на Linux с GCC:
+
+```sh
+cmake --preset coverage
+cmake --build --preset coverage --parallel
+ctest --preset coverage
+python3 scripts/coverage.py --build build/coverage --minimum 70
+```
+
+Скрипт суммирует покрытие строк собственных файлов в `src` и `include`.
+Локальные результаты, команды воспроизведения и состояние CI приведены в
+[docs/VERIFICATION.md](docs/VERIFICATION.md). В CI отдельное задание запускает
+clang-tidy. Чеки указаны в `.clang-tidy`, стиль описан в `.clang-format`.
+
+## Документы
+
+- [Пояснительная записка](docs/command_course_report_final.docx)
+- [Руководство пользователя](docs/command_course_user_guide.docx)
+- [Короткий план защиты](docs/DEFENSE.md)
+
+История подготовлена при разборе исходного архива и последующей доработке.
+Коммиты сделаны с фактическими датами, по одному самостоятельному изменению.
