@@ -86,4 +86,14 @@ bool History::execute(std::unique_ptr<Command> command) {
     return true;
 }
 
+bool History::undo() {
+    std::lock_guard lock(mutex_);
+    if (applied_ == 0) {
+        return false;
+    }
+    commands_[applied_ - 1]->undo(state_);
+    --applied_;
+    return true;
+}
+
 } // namespace course
